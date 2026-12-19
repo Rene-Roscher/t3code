@@ -1,9 +1,10 @@
 import { mSource } from "gt-react";
-import { beforeEach, describe, expect, it } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { resolveConfirmDialogCopy } from "./components/ConfirmDialogHost";
 import {
   confirmDialogsFor,
+  noteConfirmBypassGesture,
   requestConfirmDialog,
   resetConfirmDialogForTests,
 } from "./confirmDialog";
@@ -55,7 +56,7 @@ describe("confirm dialog coordinator", () => {
   });
 
   it("cancels every unanswered request in a closed window and leaves main alone", async () => {
-    const view = {} as Window;
+    const view = new EventTarget() as unknown as Window;
     const popout = confirmDialogsFor(view);
     const closeMain = main.subscribe(() => {});
     const closePopout = popout.subscribe(() => {});
@@ -68,6 +69,28 @@ describe("confirm dialog coordinator", () => {
     main.respond(main.read(), true);
     await expect(keep).resolves.toBe(true);
     closeMain();
+  });
+
+  it("accepts without a dialog only within the modifier click's task", async () => {
+    vi.useFakeTimers();
+    const unregister = main.subscribe(() => {});
+    try {
+      noteConfirmBypassGesture(false);
+      requireConfirmation(requestConfirmDialog("Delete the thread?"));
+      main.respond(main.read(), false);
+      main.completeClose(main.read());
+
+      noteConfirmBypassGesture(true);
+      await expect(requestConfirmDialog("Delete the thread?")).resolves.toBe(true);
+      expect(main.read()).toEqual({ status: "idle" });
+
+      await vi.runAllTimersAsync();
+      requireConfirmation(requestConfirmDialog("Delete the thread?"));
+      expect(main.read().status).toBe("confirming");
+    } finally {
+      unregister();
+      vi.useRealTimers();
+    }
   });
 });
 

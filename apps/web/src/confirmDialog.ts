@@ -1,4 +1,5 @@
 import type { ConfirmDialogOptions, ConfirmDialogVariant } from "@t3tools/contracts";
+import { isMacPlatform } from "@t3tools/shared/keybindings";
 
 import { useThreadPopoutStore } from "./threadPopoutStore";
 
@@ -14,7 +15,33 @@ type ConfirmDialogState =
 
 const idleState: ConfirmDialogState = { status: "idle" };
 
-function createConfirmDialogQueue() {
+// A confirmation requested in the same task as a Ctrl-click (Cmd on macOS) resolves
+// without a dialog. Anything that reaches the confirmation later shows the dialog.
+let bypassGestureActive = false;
+
+export function noteConfirmBypassGesture(modifierHeld: boolean): void {
+  if (!modifierHeld || bypassGestureActive) return;
+  bypassGestureActive = true;
+  setTimeout(() => {
+    bypassGestureActive = false;
+  }, 0);
+}
+
+const noteClickGesture = (event: MouseEvent) =>
+  noteConfirmBypassGesture(isMacPlatform(navigator.platform) ? event.metaKey : event.ctrlKey);
+
+// Menus can act on pointerup, buttons on click; both run in the gesture's own task.
+const GESTURE_EVENTS = ["pointerup", "click"] as const;
+
+function setGestureListeners(view: Window | undefined, listening: boolean): void {
+  if (!view) return;
+  for (const type of GESTURE_EVENTS) {
+    if (listening) view.addEventListener(type, noteClickGesture, true);
+    else view.removeEventListener(type, noteClickGesture, true);
+  }
+}
+
+function createConfirmDialogQueue(view: Window | undefined) {
   let state: ConfirmDialogState = idleState;
   const pending: Array<Confirmation & { resolve: (confirmed: boolean) => void }> = [];
   const listeners = new Set<() => void>();
@@ -32,6 +59,8 @@ function createConfirmDialogQueue() {
   }
 
   function reset() {
+    setGestureListeners(view, false);
+    bypassGestureActive = false;
     listeners.clear();
     for (const confirmation of pending.splice(0)) confirmation.resolve(false);
     state = idleState;
@@ -40,12 +69,14 @@ function createConfirmDialogQueue() {
   return {
     read: () => state,
     subscribe(listener: () => void) {
+      if (listeners.size === 0) setGestureListeners(view, true);
       listeners.add(listener);
       return () => {
         if (listeners.delete(listener) && listeners.size === 0) reset();
       };
     },
     request(message: string, options?: ConfirmDialogOptions) {
+      if (bypassGestureActive) return Promise.resolve(true);
       if (listeners.size === 0) return undefined;
       return new Promise<boolean>((resolve) => {
         pending.push({
@@ -70,7 +101,7 @@ function createConfirmDialogQueue() {
   };
 }
 
-const mainQueue = createConfirmDialogQueue();
+const mainQueue = createConfirmDialogQueue(globalThis.window);
 const popoutQueues = new WeakMap<Window, typeof mainQueue>();
 
 /** Each window mounts its own host. Unmounting cancels its active and queued questions. */
@@ -78,7 +109,7 @@ export function confirmDialogsFor(view: Window) {
   if (view === globalThis.window) return mainQueue;
   let queue = popoutQueues.get(view);
   if (!queue) {
-    queue = createConfirmDialogQueue();
+    queue = createConfirmDialogQueue(view);
     popoutQueues.set(view, queue);
   }
   return queue;

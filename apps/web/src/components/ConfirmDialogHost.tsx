@@ -1,4 +1,5 @@
-import { msg, T, useMessages } from "gt-react";
+import { isMacPlatform } from "@t3tools/shared/keybindings";
+import { msg, T, useMessages, Var } from "gt-react";
 import { useSyncExternalStore } from "react";
 
 import { confirmDialogsFor } from "../confirmDialog";
@@ -88,6 +89,12 @@ export function ConfirmDialogHost() {
           ) : null}
         </AlertDialogHeader>
         <AlertDialogFooter>
+          <p className="self-center text-xs text-muted-foreground pointer-coarse:hidden sm:me-auto">
+            <T>
+              Hold <Var>{isMacPlatform(navigator.platform) ? "⌘" : "Ctrl"}</Var> when clicking to
+              skip this
+            </T>
+          </p>
           <AlertDialogClose render={<Button variant="outline" />}>
             <T>Cancel</T>
           </AlertDialogClose>

@@ -7,7 +7,7 @@ import type {
 import { getMessages, msg } from "gt-react";
 
 import { isWebUrl } from "./browser/webUrl";
-import { requestConfirmDialog } from "./confirmDialog";
+import { noteConfirmBypassGesture, requestConfirmDialog } from "./confirmDialog";
 import { dismissContextMenu, showContextMenuFallback } from "./contextMenuFallback";
 import { readBrowserClientSettings, writeBrowserClientSettings } from "./clientPersistenceStorage";
 
@@ -66,8 +66,13 @@ export function createLocalApi(): LocalApi {
         options?: { minWidth: number },
       ): Promise<T | null> => {
         const m = await getMessages();
-        if (window.desktopBridge && window.desktopBridge.getClientPlatform() !== "darwin") {
-          return window.desktopBridge.showContextMenu(items, position, source) as Promise<T | null>;
+        const bridge = window.desktopBridge;
+        if (bridge && bridge.getClientPlatform() !== "darwin") {
+          const selected = await bridge.showContextMenu(items, position, source);
+          noteConfirmBypassGesture(
+            selected !== null && bridge.contextMenuSelectedWithModifier?.() === true,
+          );
+          return selected;
         }
         return showContextMenuFallback(items, position, source, m, options?.minWidth);
       },
