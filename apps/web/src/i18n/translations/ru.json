@@ -25565,7 +25565,7 @@
   "01a419e11bbdf6df": "Добавить машину",
   "db97f5806fa2df30": "Заявленное имя",
   "24b32583aa81c208": ["Hold ", { "i": 1, "v": "v" }, " when clicking to skip this"],
-  "c63c7e0f18c36cd1": "Show Cite, Ask in side chat, and Read from here when you select text in an agent's reply. The Cite shortcut needs this on.",
-  "b2fda02e0dbdd3a9": "Reset selection actions to default",
-  "6c7f99e5fe49029c": "cite quote side chat read aloud select text double click popup toolbar"
+  "c63c7e0f18c36cd1": "Показывает «Цитировать», «Спросить в боковом чате» и «Читать отсюда», когда вы выделяете текст в ответе агента. Для сочетания клавиш «Цитировать» эта настройка должна быть включена.",
+  "b2fda02e0dbdd3a9": "Сбросить действия с выделением по умолчанию",
+  "6c7f99e5fe49029c": "цитировать цитата боковой чат читать вслух выделить текст двойной щелчок всплывающее окно панель"
 }
