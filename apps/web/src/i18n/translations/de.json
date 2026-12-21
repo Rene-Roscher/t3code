@@ -24080,5 +24080,8 @@
     "Halte ",
     { "i": 1, "v": "v" },
     " beim Klicken gedrückt, um das zu überspringen"
-  ]
+  ],
+  "c63c7e0f18c36cd1": "Zeigt „Zitieren“, „Im Nebenchat fragen“ und „Ab hier vorlesen“, wenn du Text in einer Agent-Antwort markierst. Das Kürzel zum Zitieren braucht diese Einstellung.",
+  "b2fda02e0dbdd3a9": "Auswahlaktionen auf Standard zurücksetzen",
+  "6c7f99e5fe49029c": "zitieren zitat nebenchat vorlesen text markieren doppelklick popup leiste"
 }
